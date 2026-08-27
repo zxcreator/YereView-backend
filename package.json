@@ -1,0 +1,21 @@
+{
+  "name": "yereview-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "YereView website lead API and durable email notification worker",
+  "type": "module",
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "check": "node --check src/server.js && node --check src/app.js && node --check src/config.js && node --check src/db.js && node --check src/leads.js && node --check src/validation.js && node --check src/mailer.js && node --check src/notification-worker.js && node --check src/logger.js",
+    "test:validation": "node --test test/validation.test.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "express-rate-limit": "^7.5.0",
+    "nodemailer": "^6.10.1",
+    "pg": "^8.16.0"
+  }
+}

@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+logs/
+
+# Tests / coverage
+coverage/
+
+# Temporary / backup files
+*.backup
+*.backup-*
+*.bak
+*~
+.DS_Store
