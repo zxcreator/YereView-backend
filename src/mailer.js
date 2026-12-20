@@ -15,11 +15,17 @@ const transporter = nodemailer.createTransport({
 });
 
 const INDUSTRY_LABELS = Object.freeze({
-    media: "Մեդիա",
-    marketing: "Մարկետինգ",
-    food: "Սնունդ",
-    services: "Ծառայություններ",
-    other: "Այլ",
+    "technology": "ՏՏ և տեխնոլոգիաներ",
+    "construction-real-estate": "Շինարարություն և անշարժ գույք",
+    "finance": "Ֆինանսներ և ապահովագրություն",
+    "retail": "Առևտուր և մանրածախ վաճառք",
+    "food": "Ռեստորաններ և հանրային սնունդ",
+    "tourism": "Զբոսաշրջություն և հյուրանոցային ծառայություններ",
+    "healthcare": "Առողջապահություն և դեղագործություն",
+    "automotive": "Ավտոմոբիլային ոլորտ",
+    "education": "Կրթություն և ուսուցում",
+    "beauty": "Գեղեցկություն և անձնական խնամք",
+    "other": "Այլ ոլորտ",
 });
 
 function escapeHtml(value) {
@@ -31,6 +37,75 @@ function escapeHtml(value) {
         .replaceAll("'", "&#039;");
 }
 
+const YEREVAN_DATE_TIME_FORMATTER =
+    new Intl.DateTimeFormat(
+        "en-GB",
+        {
+            timeZone:
+                "Asia/Yerevan",
+
+            year:
+                "numeric",
+
+            month:
+                "2-digit",
+
+            day:
+                "2-digit",
+
+            hour:
+                "2-digit",
+
+            minute:
+                "2-digit",
+
+            hourCycle:
+                "h23",
+        },
+    );
+
+
+function formatYerevanDateTime(value) {
+
+    const date =
+        value instanceof Date
+            ? value
+            : new Date(value);
+
+
+    if (
+        Number.isNaN(
+            date.getTime(),
+        )
+    ) {
+        return String(
+            value ?? "—",
+        );
+    }
+
+
+    const parts =
+        Object.fromEntries(
+            YEREVAN_DATE_TIME_FORMATTER
+                .formatToParts(date)
+                .filter(
+                    (part) =>
+                        part.type !==
+                        "literal",
+                )
+                .map(
+                    (part) => [
+                        part.type,
+                        part.value,
+                    ],
+                ),
+        );
+
+
+    return `${parts.day}.${parts.month}.${parts.year} ${parts.hour}:${parts.minute}`;
+}
+
+
 export async function verifyMailer() {
     return transporter.verify();
 }
@@ -38,7 +113,10 @@ export async function verifyMailer() {
 export async function sendLeadNotification(lead) {
     const industry = INDUSTRY_LABELS[lead.industry] || lead.industry;
     const message = lead.message || "—";
-    const createdAt = lead.created_at instanceof Date ? lead.created_at.toISOString() : String(lead.created_at);
+    const createdAt =
+        formatYerevanDateTime(
+            lead.created_at,
+        );
 
     return transporter.sendMail({
         from: config.mailFrom,

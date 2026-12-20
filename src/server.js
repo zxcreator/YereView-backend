@@ -29,7 +29,7 @@ async function startupChecks() {
     }
 }
 
-async function shutdown(signal) {
+async function shutdown(signal, exitCode = 0) {
     if (shuttingDown) return;
     shuttingDown = true;
 
@@ -53,7 +53,7 @@ async function shutdown(signal) {
             await pool.end();
         } finally {
             clearTimeout(forceTimer);
-            process.exit(error ? 1 : 0);
+            process.exit(error ? 1 : exitCode);
         }
     });
 }
@@ -64,7 +64,7 @@ process.on("uncaughtException", (error) => {
     logger.error("uncaught_exception", {
         error: String(error?.stack || error),
     });
-    void shutdown("uncaughtException");
+    void shutdown("uncaughtException", 1);
 });
 process.on("unhandledRejection", (error) => {
     logger.error("unhandled_rejection", {
