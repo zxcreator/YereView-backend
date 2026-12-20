@@ -1,7 +1,16 @@
 import nodemailer from "nodemailer";
 import { config } from "./config.js";
 
-const transporter = nodemailer.createTransport({
+const mailTransport = process.env.MAIL_TRANSPORT || "smtp";
+
+if (!["smtp", "json"].includes(mailTransport)) {
+    throw new Error("Invalid MAIL_TRANSPORT");
+}
+
+const transporter = nodemailer.createTransport(
+    mailTransport === "json"
+        ? { jsonTransport: true }
+        : {
     host: config.mailHost,
     port: config.mailPort,
     secure: config.mailSecure,
@@ -107,6 +116,10 @@ function formatYerevanDateTime(value) {
 
 
 export async function verifyMailer() {
+    if (mailTransport === "json") {
+        return true;
+    }
+
     return transporter.verify();
 }
 
