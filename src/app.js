@@ -41,27 +41,39 @@ export function createApp() {
         }
     });
 
+    function rejectRateLimited(req, res) {
+        logger.warn("lead_rate_limited", {
+            request_id: req.requestId,
+            ip: req.ip,
+        });
+
+        res.status(429).json({
+            ok: false,
+            code: "RATE_LIMITED",
+            message: "Չափազանց շատ հարցումներ են ուղարկվել։ Խնդրում ենք փորձել մի փոքր ուշ։",
+        });
+    }
+
+    // Generous limit on every attempt, so automated traffic is still stopped.
+    const attemptLimiter = rateLimit({
+        windowMs: config.leadRateLimitWindowMs,
+        limit: config.leadAttemptLimitMax,
+        standardHeaders: false,
+        legacyHeaders: false,
+        handler: rejectRateLimited,
+    });
+
+    // Strict limit on accepted leads only: mistyped forms do not use it up.
     const leadLimiter = rateLimit({
         windowMs: config.leadRateLimitWindowMs,
         limit: config.leadRateLimitMax,
         standardHeaders: "draft-7",
         legacyHeaders: false,
-        skipSuccessfulRequests: false,
-        handler(req, res) {
-            logger.warn("lead_rate_limited", {
-                request_id: req.requestId,
-                ip: req.ip,
-            });
-
-            res.status(429).json({
-                ok: false,
-                code: "RATE_LIMITED",
-                message: "Չափազանց շատ հարցումներ են ուղարկվել։ Խնդրում ենք փորձել մի փոքր ուշ։",
-            });
-        },
+        skipFailedRequests: true,
+        handler: rejectRateLimited,
     });
 
-    app.post("/api/leads", leadLimiter, async (req, res, next) => {
+    app.post("/api/leads", attemptLimiter, leadLimiter, async (req, res, next) => {
         try {
             if (!req.is("application/json")) {
                 return res.status(415).json({
@@ -105,13 +117,14 @@ export function createApp() {
                 });
             }
 
-            const leadId = await createLead({
+            const { id: leadId, duplicate } = await createLead({
                 lead: validation.lead,
+                submissionId: validation.submissionId,
                 ip: req.ip,
                 userAgent: req.get("user-agent")?.slice(0, 1000) || null,
             });
 
-            logger.info("lead_created", {
+            logger.info(duplicate ? "lead_duplicate_ignored" : "lead_created", {
                 request_id: req.requestId,
                 lead_id: leadId,
             });

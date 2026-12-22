@@ -127,3 +127,33 @@ test("rejects legacy industries for new leads", () => {
         assert.ok(result.errors.industry);
     }
 });
+
+const VALID_LEAD = {
+    name: "Test User",
+    email: "test@example.com",
+    phone: "+37499123456",
+    industry: "other",
+};
+
+test("accepts common phone formats", () => {
+    for (const phone of ["+374 99 123-456", "099123456", "(010) 12-34-56", "0037499123456", "+1 (415) 555-0100"]) {
+        const result = validateLeadPayload({ ...VALID_LEAD, phone });
+        assert.equal(result.ok, true, `Expected phone "${phone}" to be accepted`);
+    }
+});
+
+test("rejects values that are not phone numbers", () => {
+    for (const phone of ["abcdef", "------", "123456", "099123456 abc", "1234567890123456"]) {
+        const result = validateLeadPayload({ ...VALID_LEAD, phone });
+        assert.ok(result.errors.phone, `Expected phone "${phone}" to be rejected`);
+    }
+});
+
+test("keeps a valid submission id and ignores anything else", () => {
+    const submissionId = "3f2b8c1e-5d4a-4b6f-9e7d-1a2b3c4d5e6f";
+
+    assert.equal(validateLeadPayload({ ...VALID_LEAD, submissionId }).submissionId, submissionId);
+    assert.equal(validateLeadPayload({ ...VALID_LEAD, submissionId: "not-a-uuid" }).submissionId, null);
+    assert.equal(validateLeadPayload(VALID_LEAD).submissionId, null);
+    assert.equal(validateLeadPayload(VALID_LEAD).ok, true);
+});

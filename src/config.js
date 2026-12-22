@@ -47,6 +47,7 @@ export const config = Object.freeze({
 
     leadRateLimitWindowMs: integer("LEAD_RATE_LIMIT_WINDOW_MS", 900000, { min: 60000, max: 86400000 }),
     leadRateLimitMax: integer("LEAD_RATE_LIMIT_MAX", 5, { min: 1, max: 100 }),
+    leadAttemptLimitMax: integer("LEAD_ATTEMPT_LIMIT_MAX", 30, { min: 1, max: 1000 }),
 
     mailHost: required("MAIL_HOST"),
     mailPort: integer("MAIL_PORT", 465, { min: 1, max: 65535 }),

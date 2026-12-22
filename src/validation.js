@@ -12,6 +12,12 @@ const INDUSTRIES = new Set([
     "other",
 ]);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Keep in sync with isValidPhone() in the landing page's assets/js/lead-form.js.
+const PHONE_CHARS_RE = /^\+?[\d\s().\-‑–]+$/;
+const PHONE_MIN_DIGITS = 8;
+const PHONE_MAX_DIGITS = 15;
 
 function cleanText(value) {
     return typeof value === "string" ? value.trim() : "";
@@ -19,6 +25,11 @@ function cleanText(value) {
 
 function lengthBetween(value, min, max) {
     return value.length >= min && value.length <= max;
+}
+
+function isValidPhone(value) {
+    const digits = value.replace(/\D/g, "").length;
+    return PHONE_CHARS_RE.test(value) && digits >= PHONE_MIN_DIGITS && digits <= PHONE_MAX_DIGITS;
 }
 
 export function validateLeadPayload(input) {
@@ -33,6 +44,9 @@ export function validateLeadPayload(input) {
         website: cleanText(payload.website),
     };
 
+    // Optional: lets a retried submission be recognised as the same lead.
+    const submissionId = cleanText(payload.submissionId).toLowerCase();
+
     const errors = {};
 
     if (!lengthBetween(lead.name, 2, 100)) {
@@ -43,7 +57,7 @@ export function validateLeadPayload(input) {
         errors.email = "Նշեք վավեր էլ. փոստի հասցե։";
     }
 
-    if (!lengthBetween(lead.phone, 6, 30)) {
+    if (!lengthBetween(lead.phone, 6, 30) || !isValidPhone(lead.phone)) {
         errors.phone = "Նշեք վավեր հեռախոսահամար։";
     }
 
@@ -58,6 +72,7 @@ export function validateLeadPayload(input) {
     return {
         ok: Object.keys(errors).length === 0,
         lead,
+        submissionId: UUID_RE.test(submissionId) ? submissionId : null,
         errors,
         honeypotTriggered: lead.website.length > 0,
     };
